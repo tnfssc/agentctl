@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/tnfssc/agentctl/internal/agent"
+	"github.com/tnfssc/agentctl/internal/agent/agy"
 	"github.com/tnfssc/agentctl/internal/agent/claude"
 	"github.com/tnfssc/agentctl/internal/agent/codex"
 	"github.com/tnfssc/agentctl/internal/agent/opencode"
@@ -48,6 +49,10 @@ var Agents = []Agent{
 	}},
 	{pi.Name, "Pi", func(cfg *config.Config) (Status, error) {
 		s, err := pi.Current(cfg)
+		return Status(s), err
+	}},
+	{agy.Name, agy.Title, func(cfg *config.Config) (Status, error) {
+		s, err := agy.Current(cfg)
 		return Status(s), err
 	}},
 }
@@ -143,7 +148,7 @@ func Plan(ctx context.Context, cfg *config.Config, st *config.State, r Request) 
 			}
 		}
 		return codex.PlanUse(cfg, st, r.Route, r.Model, cat)
-	case pi.Name, opencode.Name:
+	case pi.Name, opencode.Name, agy.Name:
 		var usable []proxy.Model
 		if r.Route != agent.Local {
 			if r.Model != "" && models.Classify(r.Model, "", nil) == models.Anthropic {
@@ -154,6 +159,9 @@ func Plan(ctx context.Context, cfg *config.Config, st *config.State, r Request) 
 				return agent.Plan{}, fmt.Errorf("%s: %w", r.Route, err)
 			}
 			usable, _ = UsableModels(list, p.AllowModels)
+		}
+		if r.Agent == agy.Name {
+			return agy.PlanUse(cfg, r.Route, r.Model, usable)
 		}
 		if r.Agent == pi.Name {
 			if r.Route != agent.Local {
@@ -215,12 +223,12 @@ var ErrNothingToRefresh = errors.New("no agent is routed through a proxy; nothin
 const ModelLists = "model lists"
 
 // Refresh rebuilds the model list of every agent routed through a proxy
-// (Codex, OpenCode and Pi; Claude Code asks the proxy itself), keeping each
+// (Codex, OpenCode, Pi and agy; Claude Code asks the proxy itself), keeping each
 // agent's model when the proxy still serves it. OpenCode's key copy is
 // rewritten too. The result is one plan, reviewed at once.
 func Refresh(ctx context.Context, cfg *config.Config, st *config.State) (agent.Plan, error) {
 	merged := agent.Plan{Agent: ModelLists}
-	for _, name := range []string{codex.Name, opencode.Name, pi.Name} {
+	for _, name := range []string{codex.Name, opencode.Name, pi.Name, agy.Name} {
 		a, err := FindAgent(name)
 		if err != nil {
 			return agent.Plan{}, err

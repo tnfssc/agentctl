@@ -18,9 +18,12 @@ of their own (`agentctl guide <topic>`): read that guide and follow it in full.
 - `agentctl proxy test` must pass. `agentctl proxy models <name>` lists what each agent may use; models from vendors
   agentctl can't prove aren't Anthropic's need `agentctl proxy allow <name> <model>`, only for models the user knows
   aren't Claude.
-- Route each agent the user wants on the proxy: `agentctl use <claude|codex|opencode|pi> <proxy> --yes` (Codex,
-  OpenCode and Pi take `--model`). Claude Code and OpenCode through a proxy come with Anthropic's terms warning:
+- Route each agent the user wants on the proxy: `agentctl use <claude|codex|opencode|pi|agy> <proxy> --yes` (Codex,
+  OpenCode, Pi and agy take `--model`). Claude Code and OpenCode through a proxy come with Anthropic's terms warning:
   `agentctl use claude <proxy> --dry-run` prints it. Let the user read it and decide; `--yes` accepts it for good.
+- The Antigravity CLI (`agy`) reads a proxy only from its environment, so a routed agy starts as `agentctl agy`
+  (same arguments as `agy`); plain `agy` keeps its Google login. If the user runs Antigravity in T3 Code,
+  `agentctl t3 antigravity on --yes` makes T3 Code's Antigravity provider follow agy's route.
 
 ## 2. The recommended settings
 

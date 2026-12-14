@@ -24,6 +24,11 @@ type State struct {
 	// OpenCodeLocalModel is OpenCode's "provider/model" before it was
 	// routed to a proxy.
 	OpenCodeLocalModel string `json:"opencode_local_model,omitempty"`
+	// T3AgyCreated records that agentctl added T3 Code's Antigravity
+	// provider instance, so turning the launcher off removes it again;
+	// otherwise T3AgyBinaryPath is the binary path it had before.
+	T3AgyCreated    bool   `json:"t3_agy_created,omitempty"`
+	T3AgyBinaryPath string `json:"t3_agy_binary_path,omitempty"`
 }
 
 func statePath() (string, error) {

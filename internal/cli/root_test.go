@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/tnfssc/agentctl/internal/agent/codex"
+	"github.com/tnfssc/agentctl/internal/app"
 	"github.com/tnfssc/agentctl/internal/config"
 	"github.com/tnfssc/agentctl/internal/testutil"
 )
@@ -88,7 +89,7 @@ func TestSwitchingEndToEnd(t *testing.T) {
 	}
 	must(t, "use", "codex", "local", "--yes")
 	must(t, "use", "claude", "local", "--yes")
-	if out := must(t, "status"); strings.Count(out, "own login") != 4 {
+	if out := must(t, "status"); strings.Count(out, "own login") != len(app.Agents) {
 		t.Fatalf("status after local:\n%s", out)
 	}
 	must(t, "proxy", "rm", "spark")
@@ -297,5 +298,40 @@ func TestToolsInstallsWhatTheInstructionsPointAt(t *testing.T) {
 	}
 	if out = must(t, "tools", "--yes"); !strings.Contains(out, "nothing to do") {
 		t.Fatalf("second run: %s", out)
+	}
+}
+
+func TestAgyRouteAndT3(t *testing.T) {
+	home, url := setup(t)
+	testutil.T3(t, home)
+	must(t, "proxy", "add", "spark", "--url", url, "--key", testutil.Key)
+	if _, err := execute(t, "use", "agy", "spark", "--model", "claude-opus-5-5", "--yes"); err == nil {
+		t.Fatal("Claude models are only allowed in Claude Code")
+	}
+	out := must(t, "use", "agy", "spark", "--yes")
+	if !strings.Contains(out, "agentctl agy") {
+		t.Fatalf("routing agy must say how to start it:\n%s", out)
+	}
+	route, err := os.ReadFile(filepath.Join(home, ".config", "agentctl", "agy.json"))
+	if err != nil || strings.Contains(string(route), "claude") || !strings.Contains(string(route), "gpt-6.1-sol") {
+		t.Fatalf("agy.json must list only verified non-Claude models: %v\n%s", err, route)
+	}
+	if out := must(t, "status"); !strings.Contains(out, "Antigravity  proxy spark") {
+		t.Fatalf("status:\n%s", out)
+	}
+	if out := must(t, "refresh", "--yes"); !strings.Contains(out, "up to date") {
+		t.Fatalf("refresh:\n%s", out)
+	}
+
+	settings := filepath.Join(home, ".t3", "userdata", "settings.json")
+	must(t, "t3", "antigravity", "on", "--yes")
+	b, err := os.ReadFile(settings)
+	if err != nil || !strings.Contains(string(b), filepath.Join(home, ".config", "agentctl", "bin", "agy")) {
+		t.Fatalf("T3 Code's Antigravity must run the launcher: %v\n%s", err, b)
+	}
+	must(t, "t3", "antigravity", "off", "--yes")
+	must(t, "use", "agy", "local", "--yes")
+	if _, err := os.Stat(filepath.Join(home, ".config", "agentctl", "agy.json")); !os.IsNotExist(err) {
+		t.Fatalf("local must remove agy.json: %v", err)
 	}
 }

@@ -32,7 +32,7 @@ type Update struct {
 // UpdateNames are the tools `agentctl update` knows, in the order "all"
 // updates them: agents, then servers, then agentctl itself, which replaces
 // the running binary.
-var UpdateNames = []string{"claude", "codex", "opencode", "pi", "t3", "cliproxy", "agentctl"}
+var UpdateNames = []string{"claude", "codex", "opencode", "pi", "agy", "t3", "cliproxy", "agentctl"}
 
 // CLIUpdate describes an agent CLI that updates itself.
 func CLIUpdate(s upgrade.Status) Update {

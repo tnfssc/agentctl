@@ -13,6 +13,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/tnfssc/agentctl/internal/agent"
+	"github.com/tnfssc/agentctl/internal/agent/agy"
 	"github.com/tnfssc/agentctl/internal/agent/claude"
 	"github.com/tnfssc/agentctl/internal/agent/codex"
 	"github.com/tnfssc/agentctl/internal/agent/opencode"
@@ -393,6 +394,10 @@ func (m Model) agentDetail(p skin.Palette, as agentStatus) detailView {
 	default:
 		d.heading = "Routed through " + as.status.Route
 		d.body = "Requests use the accounts logged in on " + as.status.Route + "."
+		if as.agent.Name == agy.Name {
+			d.body += " Start it as `agentctl agy`; plain `agy` keeps its own login. T3 Code follows it once " +
+				"Antigravity via agentctl is on in T3 Code's Service menu."
+		}
 		d.buttons = [3]button{
 			{"Switch route", "switch:" + as.agent.Name, true},
 			{"Own login", "local:" + as.agent.Name, false},
@@ -438,6 +443,8 @@ func configPath(agentName string) string {
 		path, _ = opencode.ConfigPath()
 	case pi.Name:
 		path, _ = pi.ModelsPath()
+	case agy.Name:
+		path, _ = agy.RoutePath()
 	}
 	return path
 }

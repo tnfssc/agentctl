@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/tnfssc/agentctl/internal/agent/agy"
 	"github.com/tnfssc/agentctl/internal/config"
 	"github.com/tnfssc/agentctl/internal/t3"
 	"github.com/tnfssc/agentctl/internal/tui/skin"
@@ -292,12 +293,29 @@ func (m Model) t3Detail(p skin.Palette) detailView {
 
 var serviceButton = button{"Service", "t3-service", false}
 
-// serviceOptions are the service dialog's actions, in order.
-var serviceOptions = []option{
-	{label: "Restart", detail: "stops running agent turns", value: "t3-restart"},
-	{label: "Repair", detail: "reinstall the service", value: "t3-repair"},
-	{label: "Uninstall", detail: "projects and threads stay", value: "t3-uninstall"},
-	{label: "Internet access", detail: "Cloudflare Tunnel · a guide for your agent", value: "guide:tunnel"},
+// serviceOptions are the service dialog's actions, in order. The last one
+// says whether T3 Code's Antigravity runs through agentctl's agy route.
+func serviceOptions() []option {
+	agyOpt := option{label: "Antigravity via agentctl", detail: "off · T3 Code runs plain agy", value: "t3-agy-on"}
+	if s, err := agy.T3Current(); err == nil && s.On {
+		agyOpt.detail, agyOpt.value = "on · uses `agentctl use agy`'s route", "t3-agy-off"
+	}
+	return []option{
+		{label: "Restart", detail: "stops running agent turns", value: "t3-restart"},
+		{label: "Repair", detail: "reinstall the service", value: "t3-repair"},
+		{label: "Uninstall", detail: "projects and threads stay", value: "t3-uninstall"},
+		{label: "Internet access", detail: "Cloudflare Tunnel · a guide for your agent", value: "guide:tunnel"},
+		agyOpt,
+	}
+}
+
+// planT3Agy plans pointing T3 Code's Antigravity at agentctl's launcher, or
+// back.
+func planT3Agy(st *config.State, on bool) tea.Cmd {
+	return func() tea.Msg {
+		p, err := agy.PlanT3(st, on)
+		return plannedMsg{plan: p, err: err}
+	}
 }
 
 // actT3 handles the T3 Code buttons on the home screen.
@@ -334,13 +352,16 @@ func (m Model) actT3(verb string) (tea.Model, tea.Cmd) {
 			button: "Uninstall", busy: "Uninstalling the service", run: t3Step(m.ctx, "Removed T3 Code's service", false, t3.Uninstall),
 		}), nil
 	case "t3-service":
-		m.options, m.pick, m.top = serviceOptions, 0, 0
+		m.options, m.pick, m.top = serviceOptions(), 0, 0
 		m.dialog = serviceDialog
 		return m, nil
 	case "t3-devices":
 		m.pick = 0
 		m.busy = "Loading devices"
 		return m, listAccess(m.ctx)
+	case "t3-agy-on", "t3-agy-off":
+		m.busy = "Planning"
+		return m, planT3Agy(m.st, verb == "t3-agy-on")
 	}
 	return m, nil
 }

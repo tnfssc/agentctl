@@ -21,6 +21,7 @@ import (
 	"github.com/charmbracelet/colorprofile"
 
 	"github.com/tnfssc/agentctl/internal/agent"
+	"github.com/tnfssc/agentctl/internal/agent/agy"
 	"github.com/tnfssc/agentctl/internal/agent/claude"
 	"github.com/tnfssc/agentctl/internal/agent/opencode"
 	"github.com/tnfssc/agentctl/internal/app"
@@ -310,6 +311,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.plan.Agent == tools.Name {
 			return m.close("Web search and MCP tools installed. New sessions see the skills.", false), load
 		}
+		if msg.plan.Agent == agy.T3Plan {
+			return m.close("T3 Code's Antigravity provider updated; new threads pick it up.", false), load
+		}
 		if msg.plan.Route == "" {
 			return m.close(title(msg.plan.Agent)+" settings updated. Restart running sessions to pick them up.", false), load
 		}
@@ -539,7 +543,8 @@ func (m Model) act(id string) (tea.Model, tea.Cmd) {
 		return m.actUpdates(verb, arg)
 	case "settings":
 		return m.act("tune:" + arg)
-	case "t3-install", "t3-repair", "t3-setup", "t3-update", "t3-restart", "t3-devices", "t3-service", "t3-uninstall":
+	case "t3-install", "t3-repair", "t3-setup", "t3-update", "t3-restart", "t3-devices", "t3-service", "t3-uninstall",
+		"t3-agy-on", "t3-agy-off":
 		return m.actT3(verb)
 	case "oc-start", "oc-restart", "oc-update", "oc-remote", "oc-signout", "oc-stop", "oc-server", "oc-pair":
 		return m.actOC(verb)
@@ -1133,6 +1138,8 @@ func title(agentName string) string {
 		return tune.AllTitle
 	case tools.Name:
 		return tools.Title
+	case agy.T3Plan:
+		return "T3 Code's Antigravity"
 	}
 	if a, err := app.FindAgent(agentName); err == nil {
 		return a.Title

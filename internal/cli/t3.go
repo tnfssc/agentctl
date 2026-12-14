@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/colorprofile"
 	"github.com/spf13/cobra"
 
+	"github.com/tnfssc/agentctl/internal/agent/agy"
 	"github.com/tnfssc/agentctl/internal/config"
 	"github.com/tnfssc/agentctl/internal/t3"
 	"github.com/tnfssc/agentctl/internal/tui/skin"
@@ -35,7 +36,7 @@ func newT3Cmd() *cobra.Command {
 			RunE: func(cmd *cobra.Command, _ []string) error { return printT3Status(cmd) },
 		},
 		newT3InstallCmd(), newT3UpdateCmd(), newT3RestartCmd(), newT3UninstallCmd(),
-		newT3PairCmd(), newT3URLCmd(), newT3DevicesCmd(), newT3RevokeCmd(),
+		newT3PairCmd(), newT3URLCmd(), newT3DevicesCmd(), newT3RevokeCmd(), newT3AntigravityCmd(),
 	)
 	return cmd
 }
@@ -507,4 +508,38 @@ func findAccess(all []t3.Access, id string) (t3.Access, error) {
 		return t3.Access{}, fmt.Errorf("no device or link %q; see `agentctl t3 devices`", id)
 	}
 	return t3.Access{}, fmt.Errorf("%q matches %d devices; give more of the id", id, len(found))
+}
+
+func newT3AntigravityCmd() *cobra.Command {
+	var yes, dryRun bool
+	cmd := &cobra.Command{
+		Use:   "antigravity <on|off>",
+		Short: "Run T3 Code's Antigravity through agentctl's agy route",
+		Long: "T3 Code runs Antigravity (`agy acp`) itself, so it never sees `agentctl agy`. on writes a launcher\n" +
+			"script that runs `agentctl agy` and makes it the binary path of T3 Code's Antigravity provider: its\n" +
+			"threads then use whatever `agentctl use agy` set, a proxy or agy's own login. off puts back the binary\n" +
+			"path it had. T3 Code picks the change up without a restart.",
+		Example: `  agentctl use agy spark
+  agentctl t3 antigravity on`,
+		Args:      cobra.ExactArgs(1),
+		ValidArgs: []string{"on", "off"},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if args[0] != "on" && args[0] != "off" {
+				return fmt.Errorf("want on or off, not %q", args[0])
+			}
+			u := newUI(cmd)
+			st, err := config.LoadState()
+			if err != nil {
+				return err
+			}
+			plan, err := agy.PlanT3(st, args[0] == "on")
+			if err != nil {
+				return err
+			}
+			return confirmAndApply(cmd.Context(), u, plan, st, yes, dryRun)
+		},
+	}
+	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "apply without asking")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show the changes without applying them")
+	return cmd
 }

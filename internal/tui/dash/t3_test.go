@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/tnfssc/agentctl/internal/t3"
+	"github.com/tnfssc/agentctl/internal/testutil"
 )
 
 // accessList is n entries: a pairing link, the desktop app's own session
@@ -225,5 +226,35 @@ func TestUninstallFromServiceMenu(t *testing.T) {
 	m = send(t, m, click("t3-service"), click("m:opt:2"), keyPress("y"), t3DoneMsg{what: "Removed T3 Code's service"})
 	if m.t3Starting || m.toast != "Removed T3 Code's service" {
 		t.Fatalf("after uninstalling nothing restarts: starting %v toast %q", m.t3Starting, m.toast)
+	}
+}
+
+func TestAntigravityToggleInServiceMenu(t *testing.T) {
+	home := testutil.Home(t)
+	testutil.T3(t, home)
+	m := send(t, base(t, 120, 40), t3States()["running"])
+	m = focusOn(m, "t3")
+	m = send(t, m, click("t3-service"))
+	last := len(m.options) - 1
+	if m.options[last].value != "t3-agy-on" {
+		t.Fatalf("the service menu should offer Antigravity through agentctl: %+v", m.options[last])
+	}
+	next, cmd := m.Update(click(fmt.Sprintf("m:opt:%d", last)))
+	m = next.(Model)
+	if cmd == nil || m.busy != "Planning" {
+		t.Fatalf("choosing it should plan: busy %q", m.busy)
+	}
+	m = send(t, m, cmd())
+	if m.dialog != confirmDialog || !strings.Contains(m.plan.Diff(), "binaryPath") {
+		t.Fatalf("it should show the change to T3 Code's settings: dialog %v\n%s", m.dialog, m.plan.Diff())
+	}
+	next, cmd = m.Update(keyPress("y"))
+	m = send(t, next.(Model), cmd())
+	if !strings.Contains(m.toast, "Antigravity") {
+		t.Fatalf("toast %q", m.toast)
+	}
+	m = send(t, m, click("t3-service"))
+	if m.options[len(m.options)-1].value != "t3-agy-off" {
+		t.Fatalf("once on, the menu should offer turning it off: %+v", m.options[len(m.options)-1])
 	}
 }

@@ -1,9 +1,9 @@
 # agentctl
 
-Go CLI that routes Claude Code, Codex, OpenCode (v2) and Pi to their own login or to CLIProxyAPI servers, and runs
-T3 Code, OpenCode's web server and a CLIProxyAPI server on the same machine. Module `github.com/tnfssc/agentctl`,
-binary `agentctl`. Decisions and research live in `.agents/notes/`; read the notes for a feature before changing
-it.
+Go CLI that routes Claude Code, Codex, OpenCode (v2), Pi and the Antigravity CLI (agy) to their own login or to
+CLIProxyAPI servers, and runs T3 Code, OpenCode's web server and a CLIProxyAPI server on the same machine. Module
+`github.com/tnfssc/agentctl`, binary `agentctl`. Decisions and research live in `.agents/notes/`; read the notes for a
+feature before changing it.
 
 ## Rules that are product decisions
 
@@ -12,8 +12,11 @@ it.
 - Agent configs are edited surgically and must round-trip: proxy then local restores the file byte-for-byte. Keys never
   go into agent configs; agents call `agentctl token <proxy>`. OpenCode can't run a command, so its config points at a
   0600 copy in agentctl's own `keys/` directory.
-- Never write to a user's real `~/.claude`, `~/.codex`, `~/.config/opencode` or `~/.pi` while developing; use
-  `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`/`XDG_DATA_HOME` and `PI_CODING_AGENT_DIR` pointing into `.tmp/`
+- agy is the one agent routed without editing its config: it reads a proxy only from `AGY_LLM_GATEWAY_*` env, so the
+  route lives in agentctl's `agy.json` and `agentctl agy` execs agy with that env (key resolved at launch, never
+  written). T3 Code reaches it through a launcher script set as its Antigravity binary path.
+- Never write to a user's real `~/.claude`, `~/.codex`, `~/.config/opencode`, `~/.pi` or `~/.gemini` while
+  developing (agy has no config-dir variable: point `HOME` into `.tmp/`); use `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`/`XDG_DATA_HOME` and `PI_CODING_AGENT_DIR` pointing into `.tmp/`
   (tests do this via `internal/testutil`). OpenCode and Pi configs are JSONC: edit them with `internal/jsonc`, never
   gjson/sjson, which match keys inside comments.
 - T3 Code is managed only through the upstream `t3` CLI and the state it writes (`internal/t3`); agentctl never writes

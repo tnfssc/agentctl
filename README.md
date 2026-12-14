@@ -6,7 +6,8 @@
 ┴ ┴└─┘└─┘┘└┘ ┴ └─┘ ┴ ┴─┘
 ```
 
-Switch Claude Code, Codex, [OpenCode](https://opencode.ai) (v2) and [Pi](https://pi.dev) between their own login and
+Switch Claude Code, Codex, [OpenCode](https://opencode.ai) (v2), [Pi](https://pi.dev) and the
+[Antigravity CLI](https://antigravity.google/docs/cli) between their own login and
 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) servers.
 
 ![agentctl: testing a proxy, routing Codex and OpenCode to it from the dashboard, then checking the status](https://github.com/tnfssc/agentctl/releases/download/v1.6.0/demo.gif)
@@ -61,6 +62,10 @@ as a proxy, with its keys and logins.
 `agentctl t3 pair` gives other devices a link and QR code.
 
 ![T3 Code under Servers: the paired devices, then a one-time pairing link with its QR code](https://github.com/tnfssc/agentctl/releases/download/v1.6.0/t3.gif)
+
+**Antigravity CLI.** `agentctl use agy spark` routes `agy` to a proxy. agy reads proxies only from its environment, so
+start it as `agentctl agy` (plain `agy` keeps your Google login). `agentctl t3 antigravity on` makes T3 Code's
+Antigravity provider follow the same route.
 
 **OpenCode web.** `agentctl opencode start` runs OpenCode's web server; `agentctl opencode pair` signs in a device.
 

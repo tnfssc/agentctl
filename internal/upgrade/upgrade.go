@@ -1,6 +1,7 @@
 // Package upgrade keeps the coding agents' CLIs current through their own
-// updaters (`claude update`, `codex update`, `pi update --all`), which know
-// how each was installed. The newest release comes from npm's registry.
+// updaters (`claude update`, `codex update`, `pi update --all`, `agy
+// update`), which know how each was installed. The newest release comes from
+// npm's registry, or the Antigravity CLI's own release manifest.
 // OpenCode (ocweb), T3 Code (t3) and agentctl (selfupdate) have their own
 // packages.
 package upgrade
@@ -15,6 +16,7 @@ import (
 	"net/url"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -32,6 +34,8 @@ type CLI struct {
 	// Extras means the update covers more than the CLI (Pi's extensions),
 	// so it is worth running even when the CLI itself is current.
 	Extras string
+	// LatestFrom finds the newest release for CLIs not published on npm.
+	LatestFrom func(context.Context) (string, error)
 }
 
 // CLIs are the agents updated here, in dashboard order.
@@ -40,6 +44,32 @@ var CLIs = []CLI{
 	{Name: "codex", Title: "Codex", Package: "@openai/codex", Args: []string{"update"}},
 	// --no-approve: never trust project-local files from wherever agentctl runs.
 	{Name: "pi", Title: "Pi", Package: "@earendil-works/pi-coding-agent", Args: []string{"update", "--all", "--no-approve"}, Extras: "extensions"},
+	{Name: "agy", Title: "Antigravity CLI", Args: []string{"update"}, LatestFrom: agyLatest},
+}
+
+// AgyManifests serves the Antigravity CLI's release manifests, one per
+// platform (what its installer and self-updater read); tests point it at a
+// fake.
+var AgyManifests = "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests"
+
+func agyLatest(ctx context.Context) (string, error) {
+	u := AgyManifests + "/" + runtime.GOOS + "_" + runtime.GOARCH + ".json"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("checking for updates: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var m struct {
+		Version string `json:"version"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&m) != nil || m.Version == "" {
+		return "", fmt.Errorf("checking for updates: no Antigravity CLI release for %s_%s (%s)", runtime.GOOS, runtime.GOARCH, resp.Status)
+	}
+	return m.Version, nil
 }
 
 // Find returns the CLI called name.
@@ -96,7 +126,11 @@ func Inspect(ctx context.Context, c CLI) Status {
 	if err == nil {
 		s.Version = versionRE.FindString(ansi.Strip(string(out)))
 	}
-	s.Latest, s.LatestErr = Latest(ctx, c.Package)
+	if c.LatestFrom != nil {
+		s.Latest, s.LatestErr = c.LatestFrom(ctx)
+	} else {
+		s.Latest, s.LatestErr = Latest(ctx, c.Package)
+	}
 	return s
 }
 

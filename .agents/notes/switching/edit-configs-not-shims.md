@@ -24,3 +24,5 @@ Decided 2026-11-09 with the user.
   (`models.Chat` drops image/audio/embedding ids such as gpt-image-*, which Codex used to list).
 - `agentctl refresh` rebuilds every routed agent's list (Codex, OpenCode, Pi) as one plan; each change backs up under
   its own agent.
+- Exception: the Antigravity CLI reads a proxy only from its environment, so it starts through `agentctl agy` and T3
+  Code through a launcher script (see `agents/antigravity`).

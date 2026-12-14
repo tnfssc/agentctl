@@ -33,8 +33,10 @@ func newRootCmd() *cobra.Command {
 		Use:   "agentctl",
 		Short: "Switch coding agents between their own login and CLIProxyAPI servers",
 		Long: skin.New(true).Logo() + "\n\n" +
-			"agentctl routes Claude Code, Codex, OpenCode and Pi either to their own login or to a CLIProxyAPI\n" +
-			"server, by editing the agents' own config files. Claude models only ever run through Claude Code.",
+			"agentctl routes Claude Code, Codex, OpenCode, Pi and the Antigravity CLI (agy) either to their own\n" +
+			"login or to a CLIProxyAPI server, by editing the agents' own config files (agy, which reads proxies\n" +
+			"only from its environment, starts through `agentctl agy`). Claude models only ever run through\n" +
+			"Claude Code.",
 		Example: `  agentctl proxy add spark --url https://spark.example.ts.net:8445
   agentctl proxy test
   agentctl use codex spark
@@ -51,7 +53,7 @@ func newRootCmd() *cobra.Command {
 			return printStatus(u)
 		},
 	}
-	root.AddCommand(newProxyCmd(), newUseCmd(), newRefreshCmd(), newTuneCmd(), newGuideCmd(), newToolsCmd(), newT3Cmd(), newOpenCodeCmd(), newCLIProxyCmd(), newUpdateCmd(), newUninstallCmd(), newStatusCmd(), newTokenCmd())
+	root.AddCommand(newProxyCmd(), newUseCmd(), newRefreshCmd(), newTuneCmd(), newGuideCmd(), newToolsCmd(), newT3Cmd(), newOpenCodeCmd(), newCLIProxyCmd(), newUpdateCmd(), newUninstallCmd(), newStatusCmd(), newTokenCmd(), newAgyCmd())
 	return root
 }
 

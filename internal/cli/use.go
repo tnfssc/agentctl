@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/tnfssc/agentctl/internal/agent"
+	"github.com/tnfssc/agentctl/internal/agent/agy"
 	"github.com/tnfssc/agentctl/internal/agent/claude"
 	"github.com/tnfssc/agentctl/internal/app"
 	"github.com/tnfssc/agentctl/internal/config"
@@ -22,13 +23,17 @@ func newUseCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "use <agent> <local|proxy>",
 		Short: "Route an agent to its own login or to a proxy",
-		Long: "Route Claude Code, Codex, OpenCode or Pi to its own login (local) or to an attached proxy.\n\n" +
+		Long: "Route Claude Code, Codex, OpenCode, Pi or the Antigravity CLI (agy) to its own login (local) or to\n" +
+			"an attached proxy.\n\n" +
 			"local uses whatever the agent itself is logged in with; nothing is copied. A proxy uses the\n" +
 			"accounts logged in on that proxy. Only Claude Code sees the proxy's Claude models; OpenCode\n" +
-			"reaches them through its claude-agent provider, which runs Claude Code.",
+			"reaches them through its claude-agent provider, which runs Claude Code.\n\n" +
+			"agy reads a proxy only from its environment, so a proxy route applies when you start it with\n" +
+			"`agentctl agy`, and in T3 Code after `agentctl t3 antigravity on`.",
 		Example: `  agentctl use codex spark --model gpt-6.1-sol
   agentctl use opencode spark
   agentctl use pi spark --model gpt-6.1-sol
+  agentctl use agy spark
   agentctl use claude local
   agentctl use codex local --dry-run`,
 		Args: cobra.ExactArgs(2),
@@ -51,7 +56,7 @@ func newUseCmd() *cobra.Command {
 		},
 	}
 	f := cmd.Flags()
-	f.StringVar(&model, "model", "", "default model on the proxy for Codex, OpenCode or Pi (Claude Code uses /model)")
+	f.StringVar(&model, "model", "", "default model on the proxy for Codex, OpenCode, Pi or agy (Claude Code uses /model)")
 	f.BoolVarP(&yes, "yes", "y", false, "apply without asking")
 	f.BoolVar(&dryRun, "dry-run", false, "show the changes without applying them")
 	return cmd
@@ -62,7 +67,7 @@ func newRefreshCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "refresh",
 		Short: "Rebuild the model lists of agents routed through a proxy",
-		Long: "Codex, OpenCode and Pi get a snapshot of the proxy's models when they are routed to it. Run this\n" +
+		Long: "Codex, OpenCode, Pi and agy get a snapshot of the proxy's models when they are routed to it. Run this\n" +
 			"after the proxy gains or drops models, or its key changes. Claude Code needs no refresh; it asks\n" +
 			"the proxy at startup.",
 		Args: cobra.NoArgs,
@@ -126,6 +131,10 @@ func confirmAndApply(ctx context.Context, u *ui, plan agent.Plan, st *config.Sta
 		u.warn(w)
 	}
 	if plan.Empty() {
+		if plan.Agent == agy.T3Plan {
+			u.ok("T3 Code's Antigravity already runs that way; nothing to change")
+			return nil
+		}
 		if plan.Agent == app.ModelLists {
 			u.ok("model lists are already up to date")
 			return nil
@@ -158,6 +167,10 @@ func confirmAndApply(ctx context.Context, u *ui, plan agent.Plan, st *config.Sta
 	}
 	if plan.Agent == app.ModelLists {
 		u.ok("Model lists updated. Restart running sessions to pick them up.")
+		return nil
+	}
+	if plan.Agent == agy.T3Plan {
+		u.ok("T3 Code's Antigravity provider updated; new threads pick it up.")
 		return nil
 	}
 	if plan.Agent == tools.Name {
