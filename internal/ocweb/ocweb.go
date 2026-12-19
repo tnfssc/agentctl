@@ -27,6 +27,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/tnfssc/agentctl/internal/agentbin"
 	"github.com/tnfssc/agentctl/internal/semver"
 )
 
@@ -138,7 +139,7 @@ func latest(ctx context.Context) (string, error) {
 }
 
 func cli() (string, error) {
-	bin, err := exec.LookPath("opencode")
+	bin, err := agentbin.LookPath("opencode")
 	if err != nil {
 		return "", ErrNotInstalled
 	}

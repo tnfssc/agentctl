@@ -23,6 +23,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/tnfssc/agentctl/internal/agentbin"
 	"github.com/tnfssc/agentctl/internal/semver"
 )
 
@@ -115,7 +116,7 @@ var versionRE = regexp.MustCompile(`\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?`)
 // changes nothing.
 func Inspect(ctx context.Context, c CLI) Status {
 	s := Status{CLI: c}
-	bin, err := exec.LookPath(c.Name)
+	bin, err := agentbin.LookPath(c.Name)
 	if err != nil {
 		return s
 	}
@@ -167,7 +168,7 @@ func Latest(ctx context.Context, pkg string) (string, error) {
 // Update runs the CLI's own updater, its output going to out. Failures carry
 // the updater's last lines even when out discards them.
 func Update(ctx context.Context, out io.Writer, c CLI) error {
-	bin, err := exec.LookPath(c.Name)
+	bin, err := agentbin.LookPath(c.Name)
 	if err != nil {
 		return fmt.Errorf("%s is not installed", c.Title)
 	}

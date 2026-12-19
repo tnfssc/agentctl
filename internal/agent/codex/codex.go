@@ -20,6 +20,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/tnfssc/agentctl/internal/agent"
+	"github.com/tnfssc/agentctl/internal/agentbin"
 	"github.com/tnfssc/agentctl/internal/config"
 	"github.com/tnfssc/agentctl/internal/models"
 	"github.com/tnfssc/agentctl/internal/proxy"
@@ -211,15 +212,19 @@ func clone(m map[string]any) map[string]any {
 var BundledCatalog = bundledCatalog
 
 func bundledCatalog(ctx context.Context) ([]map[string]any, error) {
+	bin, err := agentbin.LookPath("codex")
+	if err != nil {
+		return nil, errors.New("codex is not installed or not on PATH")
+	}
 	var stderr bytes.Buffer
-	cmd := exec.CommandContext(ctx, "codex", "debug", "models", "--bundled")
+	cmd := exec.CommandContext(ctx, bin, "debug", "models", "--bundled") //nolint:gosec // codex from PATH, fixed arguments
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		if errors.Is(err, exec.ErrNotFound) {
-			return nil, errors.New("codex is not installed or not on PATH")
+		if msg := strings.TrimSpace(stderr.String()); msg != "" {
+			return nil, fmt.Errorf("codex debug models --bundled: %w: %s", err, msg)
 		}
-		return nil, fmt.Errorf("codex debug models --bundled: %w: %s", err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("codex debug models --bundled: %w", err)
 	}
 	var doc struct {
 		Models []map[string]any `json:"models"`

@@ -56,3 +56,9 @@ guides like `signing` ("one-time setup"), each with an uninstall guide.
   asked on their own), `tools`, then servers and the machine. No undo of its own; each step has one. Dashboard:
   Settings › Recommended has Apply (in-dashboard, with confetti) and Wizard (this guide).
 
+- Wrappers can outlive the CLI they wrap (found 2026-12-19 on minipc): codex and opencode were npm globals of mise's
+  node `lts`; in `~/Work/wa` mise pins node 22.23.4, so the wrapper found nothing and exited 127 with no message,
+  and the dashboard showed `codex debug models --bundled: exit status 127:` and `opencode --version: exit status 127`.
+  agentctl now resolves agent CLIs through `internal/agentbin`, which counts a wrapper (recognized by its
+  `# agentctl guide memory` line) only when a real command is further down PATH; the guide's wrapper says why it
+  exits 127.

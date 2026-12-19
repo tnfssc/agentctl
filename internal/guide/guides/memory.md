@@ -83,12 +83,14 @@ drop-ins `99-<what>.conf` so they sort after T3 Code's own and win.
    # agentctl guide memory: run in the shared agents' slice
    slice=app-t3code-agents.slice
    dir=$(dirname "$0") name=$(basename "$0")
-   real=$(PATH=$(printf %s "$PATH" | tr : '\n' | grep -vxF "$dir" | paste -sd: -) command -v "$name") || exit 127
-   [ "$(readlink -f "$real")" != "$(readlink -f "$0")" ] || { echo "$name: only this wrapper is on PATH" >&2; exit 127; }
+   real=$(PATH=$(printf %s "$PATH" | tr : '\n' | grep -vxF "$dir" | paste -sd: -) command -v "$name") || { echo "$name: not on PATH (only agentctl's wrapper is)" >&2; exit 127; }
+   [ "$(readlink -f "$real")" != "$(readlink -f "$0")" ] || { echo "$name: not on PATH (only agentctl's wrapper is)" >&2; exit 127; }
    case $(cat /proc/self/cgroup) in */"$slice"/*) exec "$real" "$@" ;; esac
    [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus" ] || exec "$real" "$@"
    exec systemd-run --user --scope --quiet --collect --slice="$slice" -- "$real" "$@"
    ```
+   Keep the `# agentctl guide memory` line: agentctl looks for it so that a wrapper with no real command behind it
+   (a project's version manager pinning a Node without the agent's global package, say) counts as not installed.
    Put that directory first on `PATH` for login and interactive shells (the user's shell config: `~/.profile`,
    `~/.bashrc`, `~/.zshrc`, `~/.config/fish/conf.d/`), and in `~/.config/environment.d/` so services the user's
    systemd starts see it too (`systemctl --user set-environment PATH=...` for the running manager). Version managers
